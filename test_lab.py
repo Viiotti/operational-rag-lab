@@ -56,6 +56,14 @@ class OperationalRagTests(unittest.TestCase):
                 self.assertEqual(verified, {"state": "unconfirmed", "reason": reason, "evidence_ids": []})
                 self.assertIsNone(scenarios[scenario_id]["outcome"]["catalog"])
 
+    def test_malformed_catalog_records_never_confirm(self):
+        for raw in ('[]', '{', '{"id":"backup-aurora","state":"available","revision":4,"evidence_id":"x"}',
+                    '{"id":"backup-aurora","state":"available","revision":"v1","evidence_id":" "}'):
+            with self.subTest(raw=raw):
+                result, record = lab.verify_current("backup-aurora", lambda _: json.loads(raw))
+                self.assertEqual(result, {"state": "unconfirmed", "reason": "catalog-record-invalid", "evidence_ids": []})
+                self.assertIsNone(record)
+
     def test_catalog_is_separate_read_only_lookup_by_id(self):
         requested = []
         result, record = lab.verify_current("backup-aurora", lambda copy_id: requested.append(copy_id) or {

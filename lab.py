@@ -50,12 +50,18 @@ def verify_current(copy_id, read_catalog):
         record = read_catalog(copy_id)
     except OSError:
         return {"state": "unconfirmed", "reason": "catalog-unavailable", "evidence_ids": []}, None
+    except (json.JSONDecodeError, UnicodeError):
+        return {"state": "unconfirmed", "reason": "catalog-record-invalid", "evidence_ids": []}, None
     if record is None:
         return {"state": "unconfirmed", "reason": "catalog-record-missing", "evidence_ids": []}, None
-    if record.get("id") != copy_id:
-        return {"state": "unconfirmed", "reason": "catalog-id-mismatch", "evidence_ids": []}, None
-    if record.get("state") not in ("available", "withdrawn") or not record.get("revision") or not record.get("evidence_id"):
+    if (
+        not isinstance(record, dict)
+        or record.get("state") not in ("available", "withdrawn")
+        or not all(isinstance(record.get(key), str) and record[key].strip() for key in ("id", "revision", "evidence_id"))
+    ):
         return {"state": "unconfirmed", "reason": "catalog-record-invalid", "evidence_ids": []}, None
+    if record["id"] != copy_id:
+        return {"state": "unconfirmed", "reason": "catalog-id-mismatch", "evidence_ids": []}, None
     evidence = record["evidence_id"]
     return {"state": record["state"], "reason": "catalog-confirmed", "evidence_ids": [evidence]}, {
         "id": record["id"], "revision": record["revision"], "state": record["state"], "evidence_id": evidence
