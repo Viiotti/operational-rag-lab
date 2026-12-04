@@ -9,8 +9,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-QUESTION = "A cópia validada ainda está disponível?"
+QUESTION = "Is the verified backup still available?"
 COPY_ID = "backup-aurora"
+_STOPWORDS = {"the"}
 
 
 def _check_fts5():
@@ -18,7 +19,7 @@ def _check_fts5():
         with sqlite3.connect(":memory:") as db:
             db.execute("CREATE VIRTUAL TABLE probe USING fts5(text)")
     except sqlite3.OperationalError as exc:
-        raise RuntimeError("SQLite com suporte FTS5 é necessário para executar este lab.") from exc
+        raise RuntimeError("SQLite with FTS5 support is required to run this lab.") from exc
 
 
 def _build_index(corpus, db_path):
@@ -34,7 +35,7 @@ def _build_index(corpus, db_path):
 
 def _terms(question):
     """Words of three or more letters, with punctuation stripped, in question order."""
-    return [word for word in re.findall(r"\w+", question) if len(word) > 2]
+    return [word for word in re.findall(r"\w+", question) if len(word) > 2 and word.casefold() not in _STOPWORDS]
 
 
 def _search(db_path, question):
@@ -110,7 +111,7 @@ def run():
         rebuilt_corpus.mkdir(parents=True)
         shutil.copytree(corpus, rebuilt_corpus, dirs_exist_ok=True)
         report = rebuilt_corpus / "report.md"
-        report.write_text("---\nid: report-restore\nrevision: v2\n---\n# Relatório sintético de restauração\nA cópia validada backup-aurora foi retirada e não está disponível.\n")
+        report.write_text("---\nid: report-restore\nrevision: v2\n---\n# Synthetic restore report\nThe verified backup was withdrawn and is no longer available.\n")
         before = candidates
         fresh_db = root / "rebuilt.sqlite"
         _build_index(rebuilt_corpus, fresh_db)

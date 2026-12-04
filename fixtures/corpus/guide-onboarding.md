@@ -2,5 +2,5 @@
 id: guide-onboarding
 revision: v1
 ---
-# Guia sintético de integração
-Na primeira semana, a pessoa nova recebe acessos de leitura e acompanha um plantão.
+# Synthetic onboarding guide
+During the first week, a new team member gets read access and joins an on-call shift.

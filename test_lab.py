@@ -15,11 +15,14 @@ class OperationalRagTests(unittest.TestCase):
         self.assertGreaterEqual(len(candidates), 2)
         self.assertEqual(candidates, second["scenarios"][0]["candidates"])
         self.assertEqual([c["id"] for c in candidates], ["report-restore", "policy-retention"])
+        self.assertIn("The restore succeeded", candidates[0]["excerpt"])
+        self.assertIn("retention note", candidates[1]["excerpt"])
         self.assertTrue(all("score" not in c for c in candidates))
         self.assertTrue(all(c["source"].endswith(".md") for c in candidates))
 
     def test_question_terms_keep_the_punctuated_last_word(self):
-        self.assertEqual(lab._terms(lab.QUESTION), ["cópia", "validada", "ainda", "está", "disponível"])
+        self.assertEqual(lab.QUESTION, "Is the verified backup still available?")
+        self.assertEqual(lab._terms(lab.QUESTION), ["verified", "backup", "still", "available"])
 
     def test_same_ranked_candidates_for_both_modes(self):
         scenarios = [s for s in lab.run()["scenarios"] if s["id"] != "rebuild"]
@@ -76,9 +79,13 @@ class OperationalRagTests(unittest.TestCase):
     def test_rebuild_updates_revision_not_state(self):
         before = {p.name: p.read_bytes() for p in (ROOT / "fixtures").rglob("*") if p.is_file()}
         scenario = next(s for s in lab.run()["scenarios"] if s["id"] == "rebuild")
-        self.assertEqual(scenario["outcome"]["before"][0]["revision"], "v1")
-        self.assertEqual(scenario["outcome"]["after"][0]["revision"], "v2")
-        self.assertEqual(scenario["outcome"]["after"][0]["verdict"]["state"], "unconfirmed")
+        before_report = next(c for c in scenario["outcome"]["before"] if c["id"] == "report-restore")
+        after_report = next(c for c in scenario["outcome"]["after"] if c["id"] == "report-restore")
+        self.assertEqual(before_report["revision"], "v1")
+        self.assertIn("The restore succeeded", before_report["excerpt"])
+        self.assertEqual(after_report["revision"], "v2")
+        self.assertIn("was withdrawn", after_report["excerpt"])
+        self.assertEqual(after_report["verdict"]["state"], "unconfirmed")
         self.assertEqual(before, {p.name: p.read_bytes() for p in (ROOT / "fixtures").rglob("*") if p.is_file()})
 
     def test_expected_export_is_fixed(self):

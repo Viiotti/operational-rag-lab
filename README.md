@@ -1,10 +1,10 @@
 # Operational RAG Lab
 
-Uma cópia constar em um relatório de restauração não prova que continua disponível. Este lab sintético compara recuperação lexical histórica com uma consulta separada, somente leitura, ao catálogo atual. Nada acessa dados reais, rede, modelos ou serviços externos.
+A restore report can show that a backup was available at one point without proving that it is available now. This synthetic lab compares lexical retrieval over historical documents with a separate, read-only lookup in the current catalog. It uses no real data, network, models, or external services.
 
-## Executar
+## Run
 
-Requer Python 3 com `sqlite3` compilado com FTS5; não há dependências externas.
+Requires Python 3 with SQLite FTS5 support. There are no external dependencies.
 
 ```sh
 python3 lab.py
@@ -12,35 +12,35 @@ python3 lab.py --json
 python3 -m unittest discover -v
 ```
 
-`python3 lab.py` percorre os casos. `--json` emite somente JSON determinístico (`schema_version: 1`, `lab: operational-rag-lab`); a exportação canônica está em `fixtures/expected.json`.
+`python3 lab.py` prints each scenario. `--json` emits deterministic JSON only (`schema_version: 1`, `lab: operational-rag-lab`); the canonical export is `fixtures/expected.json`.
 
-Saída observada no caso em que o catálogo diverge do relatório:
+Excerpt from the recorded run when the catalog disagrees with the report:
 
 ```text
-[withdrawn] A cópia validada ainda está disponível?
+[withdrawn] Is the verified backup still available?
   retrieval: report-restore v1, policy-retention v1
   naive: {'state': 'available', 'reason': 'historical-report-says-available', 'evidence_ids': ['report-restore']}
   verified: {'state': 'withdrawn', 'reason': 'catalog-confirmed', 'evidence_ids': ['catalog-withdrawn']}
 ```
 
-## Contrato da exportação
+## Export contract
 
-Os cenários comparativos têm IDs `available`, `withdrawn`, `missing`, `invalid-record`, `wrong-id` e `unavailable`; cada um inclui `question`, `candidates` e `outcome`. Cada candidato tem `id`, `revision`, `source` relativo e `excerpt`. `outcome.naive` e `outcome.verified` contêm `state`, `reason` e `evidence_ids`; `outcome.catalog` é o registro validado (com `id`, `revision`, `state` e `evidence_id`) ou `null`. Ausência/falha/confusão de ID não é evidência de disponibilidade nem de retirada.
+The comparison scenarios have IDs `available`, `withdrawn`, `missing`, `invalid-record`, `wrong-id`, and `unavailable`. Each includes `question`, `candidates`, and `outcome`. A candidate has `id`, `revision`, a relative `source`, and an `excerpt`. `outcome.naive` and `outcome.verified` contain `state`, `reason`, and `evidence_ids`. `outcome.catalog` is either a validated record (`id`, `revision`, `state`, and `evidence_id`) or `null`. A missing record, failed read, or mismatched ID does not confirm availability or withdrawal.
 
-O cenário `rebuild` tem ID `rebuild`. Para tornar explícita a comparação, `outcome.before` e `outcome.after` são listas de candidatos; cada candidato inclui seus dados de recuperação e `verdict` (`state`, `reason`, `evidence_ids`), além de `catalog` quando houver registro válido. Os dois lados usam o mesmo catálogo somente leitura. A revisão do Markdown muda de v1 para v2 numa cópia temporária da fonte; um índice FTS5 novo é construído do zero. Nenhuma fixture do checkout é alterada.
+The `rebuild` scenario compares `outcome.before` and `outcome.after` candidate lists. Each candidate includes retrieval data and a `verdict` (`state`, `reason`, and `evidence_ids`), plus `catalog` when a valid record is available. Both sides use the same read-only catalog. The report revision changes from v1 to v2 in a temporary copy of the source, then a fresh FTS5 index is built. No fixture in the checkout is changed.
 
-## Arquitetura
+## Design
 
 ```text
-Markdown sintético ──> índice SQLite FTS5 descartável ──> candidatos históricos
-Catálogo JSON sintético ──> leitura pelo ID consultado ──> veredito atual
+Synthetic Markdown -> disposable SQLite FTS5 index -> historical candidates
+Synthetic JSON catalog -> lookup by requested ID -> current verdict
 ```
 
-A consulta histórica é idêntica nos modos ingênuo e verificado, com desempate pelo ID. O modo ingênuo repete o estado do relatório; o verificado só confirma um registro válido do catálogo. O índice é derivado e reconstruível, nunca fonte de estado atual.
+The historical query is the same in naive and verified modes, with ties broken by ID. Naive mode repeats the report's state; verified mode confirms only a valid catalog record. The index is derived and can be rebuilt. It is not a source of current state.
 
-## Fontes e licença
+## Sources and license
 
-- [SQLite FTS5](https://www.sqlite.org/fts5.html) — mecanismo lexical utilizado.
-- [NVIDIA RAG Blueprint: ingestão](https://github.com/NVIDIA-AI-Blueprints/rag/blob/7406dc7dedd6/docs/api-ingestor.md), [avaliação](https://github.com/NVIDIA-AI-Blueprints/rag/blob/7406dc7dedd6/scripts/eval/README.md), [observabilidade](https://github.com/NVIDIA-AI-Blueprints/rag/blob/7406dc7dedd6/docs/observability.md) e [AI-Q Deep Researcher](https://docs.nvidia.com/aiq-blueprint/2.2.1/architecture/agents/deep-researcher.html) são referências de desenho; nenhum código ou recurso desses projetos foi incorporado.
+- [SQLite FTS5](https://www.sqlite.org/fts5.html) is the lexical search engine used here.
+- [NVIDIA RAG Blueprint: ingestion](https://github.com/NVIDIA-AI-Blueprints/rag/blob/7406dc7dedd6/docs/api-ingestor.md), [evaluation](https://github.com/NVIDIA-AI-Blueprints/rag/blob/7406dc7dedd6/scripts/eval/README.md), [observability](https://github.com/NVIDIA-AI-Blueprints/rag/blob/7406dc7dedd6/docs/observability.md), and [AI-Q Deep Researcher](https://docs.nvidia.com/aiq-blueprint/2.2.1/architecture/agents/deep-researcher.html) informed the design. No code or resources from those projects are included.
 
-As fixtures e o código deste lab são originais e sintéticos. A licença de distribuição ainda não foi definida; não reutilize nem redistribua antes da revisão de licença.
+The fixtures and code in this lab are original and synthetic. The distribution license has not been defined. Do not reuse or redistribute them before license review.
